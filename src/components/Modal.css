@@ -1,0 +1,43 @@
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1001;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  position: relative;
+  width: 90%; /* Default for mobile */
+  max-width: 95%; /* Even wider on small screens */
+  max-height: 90%; /* Limit height */
+  overflow-y: auto; /* Enable scrolling if content overflows */
+
+  /* Media query for larger screens */
+  @media (min-width: 768px) {
+    width: 90%;
+    max-width: 500px; /* Revert to original max-width for larger screens */
+    max-height: none;
+  }
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #333;
+}
