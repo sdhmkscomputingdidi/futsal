@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Container, Row, Col, Button } from 'react-bootstrap';
 import Sidebar from './components/Sidebar';
 import AddTeam from './pages/AddTeam';
 import AddPlayer from './pages/AddPlayer';
@@ -10,7 +11,7 @@ import GameRecords from './pages/GameRecords';
 import './index.css';
 
 function App() {
-  const [isSidebarVisible, setSidebarVisible] = useState(true);
+  const [isSidebarVisible, setSidebarVisible] = useState(false);
 
   const toggleSidebar = () => {
     setSidebarVisible(!isSidebarVisible);
@@ -18,24 +19,31 @@ function App() {
 
   return (
     <Router>
-      <div className="app-container">
-        <Sidebar isVisible={isSidebarVisible} />
-        {isSidebarVisible && <div className="sidebar-overlay" onClick={toggleSidebar}></div>}
-        <div className="main-content">
-          <button className="sidebar-toggle-btn" onClick={toggleSidebar}>
-            ☰
-          </button>
-          <Routes>
-            
-            <Route path="/add-team" element={<AddTeam />} />
-            <Route path="/add-player" element={<AddPlayer />} />
-		<Route path="/" element={<Teams />} />
-            <Route path="/players" element={<Players />} />
-            <Route path="/game-registration" element={<GameRegistration />} />
-            <Route path="/game-records" element={<GameRecords />} />
-          </Routes>
-        </div>
-      </div>
+      <Container fluid className="p-0">
+        <Row>
+          <Col>
+            <Sidebar isVisible={isSidebarVisible} />
+            <div 
+              className={`sidebar-overlay ${isSidebarVisible ? 'visible' : ''}`} 
+              onClick={toggleSidebar}
+            ></div>
+            <div className="main-content">
+              <Button className="sidebar-toggle-btn" onClick={toggleSidebar}>
+                ☰
+              </Button>
+              <Routes>
+                <Route path="/" element={<Teams />} />
+		<Route path="/add-team" element={<AddTeam />} />
+                <Route path="/add-player" element={<AddPlayer />} />
+                
+                <Route path="/players" element={<Players />} />
+                <Route path="/game-registration" element={<GameRegistration />} />
+                <Route path="/game-records" element={<GameRecords />} />
+              </Routes>
+            </div>
+          </Col>
+        </Row>
+      </Container>
     </Router>
   );
 }

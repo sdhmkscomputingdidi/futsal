@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
-import Modal from '../components/Modal';
+import { Table, Button, Modal, Form } from 'react-bootstrap';
 
 function Teams() {
   const [teams, setTeams] = useState([]);
@@ -12,7 +12,11 @@ function Teams() {
   }, []);
 
   const fetchTeams = async () => {
-    const { data, error } = await supabase.from('teams').select('*');
+    const { data, error } = await supabase.from('teams').select('*')
+	.order('category', {ascending:true})
+	.order('group',{ascending:true})
+	.order('school_name', {ascending:true})
+	;
     if (error) console.error('Error fetching teams:', error);
     else setTeams(data);
   };
@@ -47,42 +51,74 @@ function Teams() {
   return (
     <div>
       <h2>Teams</h2>
-      <table>
+      <Table striped bordered hover responsive>
         <thead>
           <tr>
+	    <th>Category</th>
+	    <th>Group</th>
             <th>School Name</th>
             <th>Head Coach</th>
+	    <th>Status</th>
+	    <th>Details</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           {teams.map((team) => (
             <tr key={team.id}>
+	      <td>{team.category}</td>
+	      <td>{team.group}</td>
               <td>{team.school_name}</td>
               <td>{team.headcoach}</td>
+	     <td>{team.status}</td>
+	     <td>{team.details}</td>
               <td>
-                <button onClick={() => handleEdit(team)}>Edit</button>
-                <button onClick={() => handleDelete(team.id)}>Delete</button>
+                <Button variant="warning" onClick={() => handleEdit(team)}>Edit</Button>
+                <Button variant="danger" onClick={() => handleDelete(team.id)}>Delete</Button>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
-      {isEditModalOpen && (
-        <Modal onClose={() => setEditModalOpen(false)}>
-          <h2>Edit Team</h2>
-          <form onSubmit={handleUpdate}>
-            <input name="school_name" value={currentTeam.school_name} onChange={handleFormChange} />
-            <input name="headcoach" value={currentTeam.headcoach} onChange={handleFormChange} />
-            <input name="category" value={currentTeam.category} onChange={handleFormChange} />
-            <input name="group" value={currentTeam.group} onChange={handleFormChange} />
-            <input name="status" value={currentTeam.status} onChange={handleFormChange} />
-            <input name="details" value={currentTeam.details} onChange={handleFormChange} />
-            <button type="submit">Update Team</button>
-          </form>
-        </Modal>
-      )}
+      <Modal show={isEditModalOpen} onHide={() => setEditModalOpen(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Edit Team</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {currentTeam && (
+            <Form onSubmit={handleUpdate}>
+              <Form.Group className="mb-3">
+                <Form.Label>School Name</Form.Label>
+                <Form.Control type="text" name="school_name" value={currentTeam.school_name} onChange={handleFormChange} />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Head Coach</Form.Label>
+                <Form.Control type="text" name="headcoach" value={currentTeam.headcoach} onChange={handleFormChange} />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Category</Form.Label>
+                <Form.Control type="text" name="category" value={currentTeam.category} onChange={handleFormChange} />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Group</Form.Label>
+                <Form.Control type="text" name="group" value={currentTeam.group} onChange={handleFormChange} />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Status</Form.Label>
+                <Form.Control type="text" name="status" value={currentTeam.status} onChange={handleFormChange} />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Details</Form.Label>
+                <Form.Control type="text" name="details" value={currentTeam.details} onChange={handleFormChange} />
+              </Form.Group>
+              <Button variant="primary" type="submit">
+                Update Team
+              </Button>
+            </Form>
+          )}
+        </Modal.Body>
+      </Modal>
     </div>
   );
 }

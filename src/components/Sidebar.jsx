@@ -1,17 +1,33 @@
 
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Nav } from 'react-bootstrap';
+import { LinkContainer } from 'react-router-bootstrap';
 
 function Sidebar({ isVisible }) {
   return (
     <div className={`sidebar ${isVisible ? '' : 'hidden'}`}>
       <h2>Futsal App</h2>
-      <Link to="/">Teams</Link>
-      <Link to="/add-team">Add Team</Link>
-      <Link to="/add-player">Add Player</Link>
-      <Link to="/players">Players</Link>
-      <Link to="/game-registration">Game Regist</Link>
-      <Link to="/game-records">Game Record</Link>
+      <Nav className="flex-column">
+       
+        <LinkContainer to="/add-team">
+          <Nav.Link>Add Team</Nav.Link>
+        </LinkContainer>
+        <LinkContainer to="/add-player">
+          <Nav.Link>Add Player</Nav.Link>
+        </LinkContainer>
+	 <LinkContainer to="/">
+          <Nav.Link>Teams</Nav.Link>
+        </LinkContainer>
+        <LinkContainer to="/players">
+          <Nav.Link>Players</Nav.Link>
+        </LinkContainer>
+        <LinkContainer to="/game-registration">
+          <Nav.Link>Game Regist</Nav.Link>
+        </LinkContainer>
+        <LinkContainer to="/game-records">
+          <Nav.Link>Game Record</Nav.Link>
+        </LinkContainer>
+      </Nav>
     </div>
   );
 }

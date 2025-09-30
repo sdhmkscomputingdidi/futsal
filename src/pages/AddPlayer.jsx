@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
+import { Form, Button, Container, Row, Col } from 'react-bootstrap';
 
 function AddPlayer() {
   const [teams, setTeams] = useState([]);
@@ -15,11 +16,14 @@ function AddPlayer() {
   }, []);
 
   useEffect(() => {
-    fetchTeams();
+    if (selectedCategory) {
+      fetchTeams();
+    }
   }, [selectedCategory]);
 
   const fetchCategories = async () => {
-    const { data, error } = await supabase.from('teams').select('category');
+    const { data, error } = await supabase.from('teams').select('category')
+							.order('category',{ascending:true});
     if (error) console.error('Error fetching categories:', error);
     else {
       const uniqueCategories = [...new Set(data.map(item => item.category))];
@@ -28,7 +32,7 @@ function AddPlayer() {
   };
 
   const fetchTeams = async () => {
-    let query = supabase.from('teams').select('id, school_name');
+    let query = supabase.from('teams').select('id, school_name').order('school_name', {ascending:true});
     if (selectedCategory) {
       query = query.eq('category', selectedCategory);
     }
@@ -57,30 +61,51 @@ function AddPlayer() {
   };
 
   return (
-    <div>
-      <h2>Add Player</h2>
-      <form onSubmit={handleSubmit}>
-        <select value={selectedCategory} onChange={(e) => {
-          setSelectedCategory(e.target.value);
-          setSelectedTeam(''); // Reset selected team when category changes
-        }}>
-          <option value="">Select Category</option>
-          {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-        </select>
+    <Container>
+      <Row className="justify-content-md-center">
+        <Col md={6}>
+          <h2>Add Player</h2>
+          <Form onSubmit={handleSubmit}>
+            <Form.Group className="mb-3" controlId="formCategory">
+              <Form.Label>Category</Form.Label>
+              <Form.Select value={selectedCategory} onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                setSelectedTeam(''); // Reset selected team when category changes
+              }}>
+                <option value="">Select Category</option>
+                {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+              </Form.Select>
+            </Form.Group>
 
-        <select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)} disabled={!selectedCategory}>
-          <option value="">Select a team</option>
-          {teams.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.school_name}
-            </option>
-          ))}
-        </select>
-        <input type="text" placeholder="Player Name" value={playerName} onChange={(e) => setPlayerName(e.target.value)} />
-        <input type="text" placeholder="Number" value={playerNumber} onChange={(e) => setPlayerNumber(e.target.value)} />
-        <button type="submit">Add Player</button>
-      </form>
-    </div>
+            <Form.Group className="mb-3" controlId="formTeam">
+              <Form.Label>Team</Form.Label>
+              <Form.Select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)} disabled={!selectedCategory}>
+                <option value="">Select a team</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.school_name}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+
+            <Form.Group className="mb-3" controlId="formPlayerName">
+              <Form.Label>Player Name</Form.Label>
+              <Form.Control type="text" placeholder="Enter player name" value={playerName} onChange={(e) => setPlayerName(e.target.value)} />
+            </Form.Group>
+
+            <Form.Group className="mb-3" controlId="formPlayerNumber">
+              <Form.Label>Player Number</Form.Label>
+              <Form.Control type="text" placeholder="Enter player number" value={playerNumber} onChange={(e) => setPlayerNumber(e.target.value)} />
+            </Form.Group>
+
+            <Button variant="primary" type="submit">
+              Add Player
+            </Button>
+          </Form>
+        </Col>
+      </Row>
+    </Container>
   );
 }
 

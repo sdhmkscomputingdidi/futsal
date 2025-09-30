@@ -7,27 +7,22 @@ import { Form, Button, Container, Row, Col, ListGroup, Alert } from 'react-boots
 function GameRegistration() {
   // General state
   const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(''); // Single category for both teams
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const [gametime, setGametime] = useState('');
+  const [gameTitles, setGameTitles] = useState([]);
+  const [selectedGameTitle, setSelectedGameTitle] = useState('');
+  const [newGameTitle, setNewGameTitle] = useState('');
+  const [side, setSide] = useState('home');
 
-  // Home Team State
-  const [homeSchools, setHomeSchools] = useState([]);
-  const [homePlayers, setHomePlayers] = useState([]);
-  const [homeSelectedCategory, setHomeSelectedCategory] = useState('');
-  const [homeSelectedSchoolId, setHomeSelectedSchoolId] = useState('');
-  const [homeHeadcoach, setHomeHeadcoach] = useState('');
-  const [homePhotoFile, setHomePhotoFile] = useState(null);
-  const [homeDetails, setHomeDetails] = useState('');
-
-  // Away Team State
-  const [awaySchools, setAwaySchools] = useState([]);
-  const [awayPlayers, setAwayPlayers] = useState([]);
-  const [awaySelectedCategory, setAwaySelectedCategory] = useState('');
-  const [awaySelectedSchoolId, setAwaySelectedSchoolId] = useState('');
-  const [awayHeadcoach, setAwayHeadcoach] = useState('');
-  const [awayPhotoFile, setAwayPhotoFile] = useState(null);
-  const [awayDetails, setAwayDetails] = useState('');
+  // Team State
+  const [schools, setSchools] = useState([]);
+  const [players, setPlayers] = useState([]);
+  const [selectedSchoolId, setSelectedSchoolId] = useState('');
+  const [headcoach, setHeadcoach] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
+  const [details, setDetails] = useState('');
 
   // Fetch unique categories on component mount
   useEffect(() => {
@@ -40,6 +35,18 @@ function GameRegistration() {
       }
     };
     fetchCategories();
+
+    const fetchGameTitles = async () => {
+      const { data, error } = await supabase.from('game_regist').select('game_title');
+      if (error) {
+        console.error('Error fetching game titles:', error);
+      } else {
+        const uniqueTitles = [...new Set(data.map(item => item.game_title).filter(Boolean))];
+        const formattedTitles = uniqueTitles.map(title => ({ title: title }));
+        setGameTitles(formattedTitles);
+      }
+    };
+    fetchGameTitles();
   }, []);
 
   // Generic function to fetch schools based on category
@@ -53,57 +60,32 @@ function GameRegistration() {
     else setSchoolsCallback(data || []);
   };
 
-  // Effects for Home Team
+  // Effect to fetch schools when category changes
   useEffect(() => {
-    fetchSchools(homeSelectedCategory, setHomeSchools);
-    setHomeSelectedSchoolId('');
-    setHomeHeadcoach('');
-    setHomePlayers([]);
-  }, [homeSelectedCategory]);
+    fetchSchools(selectedCategory, setSchools);
+    setSelectedSchoolId('');
+    setHeadcoach('');
+    setPlayers([]);
+  }, [selectedCategory]);
 
+  // Effect to fetch team details when a school is selected
   useEffect(() => {
-    if (homeSelectedSchoolId) {
+    if (selectedSchoolId) {
       const fetchTeamDetails = async () => {
-        const { data: teamData, error: teamError } = await supabase.from('teams').select('headcoach').eq('id', homeSelectedSchoolId).single();
-        if (teamError) console.error('Error fetching home team data:', teamError);
-        else setHomeHeadcoach(teamData.headcoach);
+        const { data: teamData, error: teamError } = await supabase.from('teams').select('headcoach').eq('id', selectedSchoolId).single();
+        if (teamError) console.error('Error fetching team data:', teamError);
+        else setHeadcoach(teamData.headcoach);
 
-        const { data: playersData, error: playersError } = await supabase.from('teams_members').select('player_name,number').eq('team_id', homeSelectedSchoolId);
-        if (playersError) console.error('Error fetching home players:', playersError);
-        else setHomePlayers(playersData);
+        const { data: playersData, error: playersError } = await supabase.from('teams_members').select('player_name,number').eq('team_id', selectedSchoolId);
+        if (playersError) console.error('Error fetching players:', playersError);
+        else setPlayers(playersData);
       };
       fetchTeamDetails();
     } else {
-      setHomeHeadcoach('');
-      setHomePlayers([]);
+      setHeadcoach('');
+      setPlayers([]);
     }
-  }, [homeSelectedSchoolId]);
-
-  // Effects for Away Team
-  useEffect(() => {
-    fetchSchools(awaySelectedCategory, setAwaySchools);
-    setAwaySelectedSchoolId('');
-    setAwayHeadcoach('');
-    setAwayPlayers([]);
-  }, [awaySelectedCategory]);
-
-  useEffect(() => {
-    if (awaySelectedSchoolId) {
-      const fetchTeamDetails = async () => {
-        const { data: teamData, error: teamError } = await supabase.from('teams').select('headcoach').eq('id', awaySelectedSchoolId).single();
-        if (teamError) console.error('Error fetching away team data:', teamError);
-        else setAwayHeadcoach(teamData.headcoach);
-        
-        const { data: playersData, error: playersError } = await supabase.from('teams_members').select('player_name,number').eq('team_id', awaySelectedSchoolId);
-        if (playersError) console.error('Error fetching away players:', playersError);
-        else setAwayPlayers(playersData);
-      };
-      fetchTeamDetails();
-    } else {
-      setAwayHeadcoach('');
-      setAwayPlayers([]);
-    }
-  }, [awaySelectedSchoolId]);
+  }, [selectedSchoolId]);
 
   const uploadPhoto = async (photoFile) => {
     if (!photoFile) return '';
@@ -122,43 +104,36 @@ function GameRegistration() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!homeSelectedSchoolId || !awaySelectedSchoolId) {
-      setMessage('Please select both teams.');
+    if (!selectedSchoolId) {
+      setMessage('Please select a team.');
       return;
     }
     setUploading(true);
     setMessage('');
 
     try {
-      const gameId = uuidv4(); // Generate a unique game ID
-
-      const homePhotoUrl = await uploadPhoto(homePhotoFile);
-      const awayPhotoUrl = await uploadPhoto(awayPhotoFile);
-
-      const { error: homeInsertError } = await supabase.from('game_regist').insert([{
-        game_id: gameId,
-        side: 'home',
-        team_id: homeSelectedSchoolId,
-        photo: homePhotoUrl,
-        details: homeDetails,
-        gametime: gametime,
-      }]);
-
-      if (homeInsertError) {
-        throw homeInsertError;
+      let gameTitleToUse = selectedGameTitle;
+      if (selectedGameTitle === 'New Title') {
+        gameTitleToUse = newGameTitle;
       }
 
-      const { error: awayInsertError } = await supabase.from('game_regist').insert([{
-        game_id: gameId,
-        side: 'away',
-        team_id: awaySelectedSchoolId,
-        photo: awayPhotoUrl,
-        details: awayDetails,
+      const photoUrl = await uploadPhoto(photoFile);
+
+      const { error } = await supabase.from('game_regist').insert([{
+        // A game_id is needed to group home and away teams.
+        // For simplicity, we'll use the game title and time to group them.
+        // A more robust solution might involve selecting an existing game.
+        game_id: uuidv4(), // Or a shared ID based on game title/time
+        side: side,
+        team_id: selectedSchoolId,
+        photo: photoUrl,
+        details: details,
         gametime: gametime,
+        game_title: gameTitleToUse,
       }]);
 
-      if (awayInsertError) {
-        throw awayInsertError;
+      if (error) {
+        throw error;
       }
 
       setMessage('Game registration successful!');
@@ -170,20 +145,11 @@ function GameRegistration() {
     }
   };
 
-  const renderTeamColumn = (title, selectedCategory, setSelectedCategory, schools, selectedSchoolId, setSelectedSchoolId, headcoach, setPhotoFile, setDetails, players) => (
-    <Col md={6}>
+  const renderTeamColumn = (title, schools, selectedSchoolId, setSelectedSchoolId, headcoach, setPhotoFile, setDetails, players, bgColorClass) => (
+    <Col md={6} className={`p-3 rounded ${bgColorClass}`}>
       <h3>{title}</h3>
-      <Form.Group className="mb-3">
-        <Form.Label>Category</Form.Label>
-        <Form.Select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} required>
-          <option value="">Select Category</option>
-          <option value="Not Pool">Not Pool</option>
-          {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-        </Form.Select>
-      </Form.Group>
 
       <Form.Group className="mb-3">
-        <Form.Label>School</Form.Label>
         <Form.Select value={selectedSchoolId} onChange={(e) => setSelectedSchoolId(e.target.value)} required disabled={!selectedCategory}>
           <option value="">Select School</option>
           {schools.map(sch => <option key={sch.id} value={sch.id}>{sch.school_name}</option>)}
@@ -191,17 +157,14 @@ function GameRegistration() {
       </Form.Group>
 
       <Form.Group className="mb-3">
-        <Form.Label>Head Coach</Form.Label>
         <Form.Control type="text" placeholder="Head Coach" value={headcoach} readOnly />
       </Form.Group>
       
       <Form.Group className="mb-3">
-        <Form.Label>Photo</Form.Label>
-        <Form.Control type="file" name="photo" accept="image/*" onChange={(e) => setPhotoFile(e.target.files[0])} />
+        <Form.Control type="file" name="photo" accept="image/*" capture="environment" onChange={(e) => setPhotoFile(e.target.files[0])} />
       </Form.Group>
 
       <Form.Group className="mb-3">
-        <Form.Label>Details</Form.Label>
         <Form.Control as="textarea" rows={3} name="details" placeholder="Details" onChange={(e) => setDetails(e.target.value)} />
       </Form.Group>
 
@@ -217,24 +180,95 @@ function GameRegistration() {
   );
 
   return (
-    <Container>
-      <h2>Game Registration</h2>
-      <Form onSubmit={handleSubmit}>
-        <Row>
-          {renderTeamColumn('Home Team', homeSelectedCategory, setHomeSelectedCategory, homeSchools, homeSelectedSchoolId, setHomeSelectedSchoolId, homeHeadcoach, setHomePhotoFile, setHomeDetails, homePlayers)}
-          {renderTeamColumn('Away Team', awaySelectedCategory, setAwaySelectedCategory, awaySchools, awaySelectedSchoolId, setAwaySelectedSchoolId, awayHeadcoach, setAwayPhotoFile, setAwayDetails, awayPlayers)}
-        </Row>
-        <Row className="justify-content-md-center mt-3">
-          <Col md={6}>
+    <Container className="game-registration-container">
+      <Row className="justify-content-md-center">
+        <Col md={10} lg={8} xl={7}>
+          <h2>Game Registration</h2>
+          <Form onSubmit={handleSubmit}>
+            <Row className="mb-3">
+              <Col>
+                <Form.Group>
+                  <Form.Label>Category</Form.Label>
+                  <Form.Select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} required>
+                    <option value="">Select Category</option>
+                    <option value="Not Pool">Not Pool</option>
+                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row className="mb-3">
+              <Col>
+                <Form.Group>
+                  <Form.Label>Game Title</Form.Label>
+                  <Form.Select value={selectedGameTitle} onChange={(e) => setSelectedGameTitle(e.target.value)} required>
+                    <option value="">Select Game Title</option>
+                    <option value="New Title">New Title</option>
+                    {gameTitles.map(title => <option key={title.title} value={title.title}>{title.title}</option>)}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
+            {selectedGameTitle === 'New Title' && (
+              <Row className="mb-3">
+                <Col>
+                  <Form.Group>
+                    <Form.Label>New Game Title</Form.Label>
+                    <Form.Control type="text" placeholder="Enter new game title" value={newGameTitle} onChange={(e) => setNewGameTitle(e.target.value)} required />
+                  </Form.Group>
+                </Col>
+              </Row>
+            )}
+
+            <Form.Group className="mb-3">
+              <Form.Label>Side</Form.Label>
+              <Form.Select value={side} onChange={(e) => setSide(e.target.value)}>
+                <option value="home">Home</option>
+                <option value="away">Away</option>
+              </Form.Select>
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label>School</Form.Label>
+              <Form.Select value={selectedSchoolId} onChange={(e) => setSelectedSchoolId(e.target.value)} required disabled={!selectedCategory}>
+                <option value="">Select School</option>
+                {schools.map(sch => <option key={sch.id} value={sch.id}>{sch.school_name}</option>)}
+              </Form.Select>
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label>Head Coach</Form.Label>
+              <Form.Control type="text" placeholder="Head Coach" value={headcoach} readOnly />
+            </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Label>Photo</Form.Label>
+              <Form.Control type="file" name="photo" accept="image/*" onChange={(e) => setPhotoFile(e.target.files[0])} />
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label>Details</Form.Label>
+              <Form.Control as="textarea" rows={3} name="details" placeholder="Details" onChange={(e) => setDetails(e.target.value)} />
+            </Form.Group>
+
+            {players.length > 0 && (
+              <>
+                <h5>Player List</h5>
+                <ListGroup className="mb-3">
+                  {players.map((player, index) => <ListGroup.Item key={index}>{player.player_name} ({player.number})</ListGroup.Item>)}
+                </ListGroup>
+              </>
+            )}
+
             <Form.Group className="mb-3">
               <Form.Label>Game Time</Form.Label>
               <Form.Control type="datetime-local" name="gametime" value={gametime} onChange={(e) => setGametime(e.target.value)} required />
             </Form.Group>
             <Button type="submit" disabled={uploading} className="w-100">{uploading ? 'Uploading...' : 'Register Game'}</Button>
-          </Col>
-        </Row>
-      </Form>
-      {message && <Alert variant="info" className="mt-3">{message}</Alert>}
+          </Form>
+          {message && <Alert variant="info" className="mt-3">{message}</Alert>}
+        </Col>
+      </Row>
     </Container>
   );
 }

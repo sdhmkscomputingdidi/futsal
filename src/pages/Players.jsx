@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
-import Modal from '../components/Modal';
+import { Table, Button, Modal, Form } from 'react-bootstrap';
 
 function Players() {
   const [players, setPlayers] = useState([]);
@@ -18,12 +18,17 @@ function Players() {
   }, []);
 
   useEffect(() => {
-    fetchTeams();
+    if (selectedCategory) {
+      fetchTeams();
+    }
   }, [selectedCategory]);
 
   const fetchPlayers = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('teams_members').select('id, number,player_name, team_id, teams(school_name)');
+    const { data, error } = await supabase.from('teams_members').select('id, number,player_name, team_id, teams(school_name,headcoach)')
+	.order('teams(school_name)', {ascending:true})
+	.order('player_name', {ascending:true})
+	;
     if (error) {
       console.error('Error fetching players:', error);
       setError(error.message);
@@ -70,8 +75,8 @@ function Players() {
 
   const handleUpdate = async (e) => {
     e.preventDefault();
-    const { id, player_name, team_id } = currentPlayer;
-    const { error } = await supabase.from('teams_members').update({ player_name, team_id }).eq('id', id);
+    const { id, player_name, team_id,number } = currentPlayer;
+    const { error } = await supabase.from('teams_members').update({ player_name, team_id,number }).eq('id', id);
     if (error) console.error('Error updating player:', error);
     else {
       setEditModalOpen(false);
@@ -90,46 +95,67 @@ function Players() {
   return (
     <div>
       <h2>Players</h2>
-      <table>
+      <Table striped bordered hover responsive>
         <thead>
           <tr>
-            <th>Player Name</th>
-            <th>Team</th>
+            <th>Team/School</th>
+	    <th>Player Name</th>
+            <th>HeadCoach</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           {players.map((player) => (
             <tr key={player.id}>
-              <td>{player.player_name} ({player.number})</td>
-              <td>{player.teams?.school_name || 'N/A'}</td>
+                <td>{player.teams?.school_name || 'N/A'}</td>
+		<td>{player.player_name} ({player.number})</td>
+               <td>{player.teams?.headcoach}</td>
               <td>
-                <button onClick={() => handleEdit(player)}>Edit</button>
-                <button onClick={() => handleDelete(player.id)}>Delete</button>
+                <Button variant="warning" onClick={() => handleEdit(player)}>Edit</Button>
+                <Button variant="danger" onClick={() => handleDelete(player.id)}>Delete</Button>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
-      {isEditModalOpen && currentPlayer && (
-        <Modal onClose={() => setEditModalOpen(false)}>
-          <h2>Edit Player</h2>
-          <form onSubmit={handleUpdate}>
-            <input name="player_name" value={currentPlayer.player_name} onChange={handleFormChange} />
-            <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-              <option value="">Select Category</option>
-              {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-            </select>
-            <select name="team_id" value={currentPlayer.team_id} onChange={handleFormChange} disabled={!selectedCategory}>
-              {teams.map(team => (
-                <option key={team.id} value={team.id}>{team.school_name}</option>
-              ))}
-            </select>
-            <button type="submit">Update Player</button>
-          </form>
-        </Modal>
-      )}
+      <Modal show={isEditModalOpen} onHide={() => setEditModalOpen(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Edit Player</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {currentPlayer && (
+            <Form onSubmit={handleUpdate}>
+              <Form.Group className="mb-3">
+                <Form.Label>Player Name</Form.Label>
+                <Form.Control type="text" name="player_name" value={currentPlayer.player_name} onChange={handleFormChange} />
+              </Form.Group>
+	    <Form.Group className="mb-3">
+                <Form.Label>Number</Form.Label>
+                <Form.Control type="text" name="number" value={currentPlayer.number} onChange={handleFormChange} />
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Category</Form.Label>
+                <Form.Select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+                  <option value="">Select Category</option>
+                  {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                </Form.Select>
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Team</Form.Label>
+                <Form.Select name="team_id" value={currentPlayer.team_id} onChange={handleFormChange} disabled={!selectedCategory}>
+                  {teams.map(team => (
+                    <option key={team.id} value={team.id}>{team.school_name}</option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+              <Button variant="primary" type="submit">
+                Update Player
+              </Button>
+            </Form>
+          )}
+        </Modal.Body>
+      </Modal>
     </div>
   );
 }

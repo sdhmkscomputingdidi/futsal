@@ -120,3 +120,10 @@ th, td {
 .away-team-bg {
   background-color: #fff0e6; /* Light orange */
 }
+
+@media (min-width: 768px) {
+  .game-registration-container {
+    max-width: 900px; /* Adjust as needed for tablets/laptops */
+    margin: 0 auto;
+  }
+}
