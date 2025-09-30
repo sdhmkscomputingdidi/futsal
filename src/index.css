@@ -1,4 +1,3 @@
-
 body {
   font-family: sans-serif;
   margin: 0;
@@ -7,58 +6,33 @@ body {
 }
 
 .app-container {
-  display: block; /* Mobile first */
+  display: block; 
 }
 
 .main-content {
-  padding: 15px; /* Adjusted padding for mobile */
+  padding: 15px; 
   position: relative;
-  min-height: 100vh; /* Ensure main content takes full height */
+  min-height: 100vh; 
 }
 
 .sidebar {
   position: fixed;
   top: 0;
   left: 0;
-  width: 75%; /* Sidebar takes 75% of screen width on mobile */
-  max-width: 250px; /* Max width for sidebar */
+  width: 75%; 
+  max-width: 250px; 
   background-color: #333;
   color: white;
   padding: 20px;
   height: 100vh;
   transition: transform 0.3s ease-in-out;
-  z-index: 1000; /* Ensure sidebar is above other content */
+  z-index: 1000; 
   box-shadow: 2px 0 5px rgba(0,0,0,0.5);
 }
 
 .sidebar.hidden {
   transform: translateX(-100%);
 }
-
-/* Media query for larger screens (e.g., tablets and desktops) */
-@media (min-width: 768px) {
-  .app-container {
-    display: flex;
-  }
-
-  .main-content {
-    flex-grow: 1;
-    padding: 20px;
-  }
-
-  .sidebar {
-    position: relative; /* Revert to relative positioning */
-    width: 200px; /* Original width */
-    max-width: none;
-    transform: translateX(0%); /* Always visible on larger screens */
-    box-shadow: none;
-  }
-
-  .sidebar.hidden {
-    transform: translateX(0%); /* Should not be hidden on desktop */
-  }
-}
-
 
 .sidebar a {
   color: white;
@@ -72,24 +46,17 @@ body {
 }
 
 .sidebar-toggle-btn {
-  position: fixed; /* Fixed position for mobile */
+  position: fixed; 
   top: 15px;
   left: 15px;
   background: #333;
   color: white;
   border: none;
-  padding: 8px 12px; /* Larger touch area */
+  padding: 8px 12px; 
   cursor: pointer;
-  font-size: 24px; /* Larger icon */
-  z-index: 1001; /* Above sidebar */
+  font-size: 24px; 
+  z-index: 1001; 
   border-radius: 5px;
-}
-
-/* Hide toggle button on larger screens */
-@media (min-width: 768px) {
-  .sidebar-toggle-btn {
-    display: none;
-  }
 }
 
 .sidebar-overlay {
@@ -99,7 +66,7 @@ body {
   width: 100%;
   height: 100%;
   background-color: rgba(0, 0, 0, 0.5);
-  z-index: 999; /* Below sidebar, above main content */
+  z-index: 999; 
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
@@ -144,4 +111,12 @@ th, td {
   border: 1px solid #ccc;
   padding: 10px;
   text-align: left;
+}
+
+.home-team-bg {
+  background-color: #e6f7ff; /* Light blue */
+}
+
+.away-team-bg {
+  background-color: #fff0e6; /* Light orange */
 }
